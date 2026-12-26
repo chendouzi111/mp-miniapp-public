@@ -144,8 +144,11 @@ Page({
   loadNet() {
     this.setData({ loadingTab: true, error: '' });
     return api.get('/api/v1/system/nettest/targets').then((d) => {
-      const arr = Array.isArray(d) ? d : [];
-      this.setData({ loadingTab: false, netTargets: arr.map((x, i) => ({ key: 'nt:' + (x.id || i), id: x.id, name: x.name || x.id, address: x.address || '', result: '', ok: null })) });
+      let arr = Array.isArray(d) ? d.slice() : [];
+      if (!arr.some((x) => x && x.id === 'tmdb_api_alt')) arr.push({ id: 'tmdb_api_alt', name: 'TMDB API 备用域名', address: 'https://api.tmdb.org' });
+      const altIdx = arr.findIndex((x) => x && x.id === 'tmdb_api_alt');
+      if (altIdx > 0) { const alt = arr.splice(altIdx, 1)[0]; const baseIdx = arr.findIndex((x) => x && x.id === 'tmdb_api'); arr.splice(baseIdx >= 0 ? baseIdx + 1 : arr.length, 0, alt); }
+      this.setData({ loadingTab: false, netTargets: arr.map((x, i) => ({ key: 'nt:' + (x.id || i), id: x.id, name: x.id === 'tmdb_api' ? 'TMDB API（旧域名）' : (x.name || x.id), address: x.address || '', result: '', ok: null })) });
     }).catch((err) => this.setData({ loadingTab: false, error: (err && err.message) || '加载网络测试目标失败' }));
   },
   testNet(e) {
